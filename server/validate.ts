@@ -64,7 +64,9 @@ function escapeRegExp(str: string): string {
 }
 
 function findExactSlice(resume: string, quote: string): string | null {
-  const words = quote.trim().split(/\s+/).filter(Boolean).map(escapeRegExp);
+  const trimmed = quote.trim();
+  if (!trimmed || trimmed.length > 500) return null;
+  const words = trimmed.split(/\s+/).filter(Boolean).map(escapeRegExp);
   if (words.length === 0) return null;
   const match = new RegExp(words.join('\\s+'), 'i').exec(resume);
   return match ? match[0] : null;
@@ -121,7 +123,10 @@ export function sanitizeAndValidateRoastJson(data: any, originalResume: string):
     return { valid: false, error: 'Missing verdict object.' };
   }
 
-  const scoreNum = Math.min(100, Math.max(0, parseInt(verdict.score, 10) || 50));
+  const parsedScore = Number(verdict.score);
+  const scoreNum = Number.isFinite(parsedScore)
+    ? Math.min(100, Math.max(0, Math.round(parsedScore)))
+    : 50;
   const headline = typeof verdict.headline === 'string' && verdict.headline.trim().length > 0
     ? verdict.headline.trim()
     : 'MIXED BAG: NEEDS CONCRETE EVIDENCE';
@@ -132,14 +137,14 @@ export function sanitizeAndValidateRoastJson(data: any, originalResume: string):
   const rawFixes = Array.isArray(verdict.fixes) ? verdict.fixes : [];
   const sanitizedFixes: FixItem[] = [];
 
-  for (let j = 0; j < Math.min(3, rawFixes.length); j++) {
+  for (let j = 0; j < rawFixes.length && sanitizedFixes.length < 3; j++) {
     const f = rawFixes[j];
-    sanitizedFixes.push({
-      title: typeof f.title === 'string' ? f.title.trim() : `Fix #${j + 1}`,
-      why: typeof f.why === 'string' ? f.why.trim() : 'Recruiters skip claims that lack measurable impact.',
-      before: typeof f.before === 'string' ? f.before.trim() : null,
-      after: typeof f.after === 'string' ? f.after.trim() : 'Replaced passive wording with quantified impact [X%].'
-    });
+    if (!f || typeof f !== 'object') continue;
+    const title = typeof f.title === 'string' && f.title.trim() ? f.title.trim() : `Fix #${sanitizedFixes.length + 1}`;
+    const why = typeof f.why === 'string' && f.why.trim() ? f.why.trim() : 'Recruiters skip claims that lack measurable impact.';
+    const before = typeof f.before === 'string' && f.before.trim() ? f.before.trim() : null;
+    const after = typeof f.after === 'string' && f.after.trim() ? f.after.trim() : 'Replaced passive wording with quantified impact [X%].';
+    sanitizedFixes.push({ title, why, before, after });
   }
 
   // Ensure exactly 3 fixes

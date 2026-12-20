@@ -23,35 +23,69 @@ export const ShareCard: React.FC<Props> = ({ score, headline, burn }) => {
     const c = ref.current;
     const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
-    const draw = (img?: HTMLImageElement) => {
-      ctx.fillStyle = '#F4EEDD'; ctx.fillRect(0, 0, 1080, 1080);
-      ctx.strokeStyle = '#111'; ctx.lineWidth = 8; ctx.strokeRect(40, 40, 1000, 1000);
-      ctx.fillStyle = '#111'; ctx.font = '700 40px system-ui, sans-serif';
+
+    let cancelled = false;
+    let loadedImg: HTMLImageElement | undefined;
+
+    const draw = () => {
+      if (cancelled) return;
+      ctx.fillStyle = '#F4EEDD';
+      ctx.fillRect(0, 0, 1080, 1080);
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(40, 40, 1000, 1000);
+
+      ctx.fillStyle = '#111';
+      ctx.font = '700 40px "IBM Plex Mono", monospace';
       ctx.fillText('RESUME ROAST BATTLE', 90, 120);
-      ctx.font = '800 300px system-ui, sans-serif'; ctx.fillText(String(score), 90, 420);
-      ctx.font = '600 44px system-ui, sans-serif'; ctx.fillText('/ 100', 90 + ctx.measureText(String(score)).width * 0 + 560, 420);
-      if (img) ctx.drawImage(img, 760, 150, 240, 240);
-      ctx.font = '800 54px system-ui, sans-serif';
-      let y = wrap(ctx, headline.toUpperCase(), 90, 540, 900, 64);
-      ctx.font = 'italic 500 42px Georgia, serif';
-      if (burn) wrap(ctx, `"${burn}"`, 90, y + 50, 900, 56);
-      ctx.font = '600 30px system-ui, sans-serif'; ctx.fillStyle = '#666';
+
+      const scoreText = String(score);
+      ctx.font = '800 280px "Bricolage Grotesque", system-ui, sans-serif';
+      const scoreWidth = ctx.measureText(scoreText).width;
+      ctx.fillText(scoreText, 90, 420);
+
+      ctx.font = '600 48px "IBM Plex Mono", monospace';
+      ctx.fillText('/ 100', 90 + scoreWidth + 20, 420);
+
+      if (loadedImg) ctx.drawImage(loadedImg, 760, 150, 240, 240);
+
+      ctx.font = '800 54px "Bricolage Grotesque", system-ui, sans-serif';
+      const y = wrap(ctx, headline.toUpperCase(), 90, 540, 900, 64);
+
+      ctx.font = 'italic 500 40px Georgia, serif';
+      if (burn) wrap(ctx, `"${burn}"`, 90, y + 48, 900, 56);
+
+      ctx.font = '600 28px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#666';
       ctx.fillText('Roasted by two rabbits. No resumes were stored.', 90, 990);
     };
+
     draw();
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(draw);
+    }
+
     const img = new Image();
-    img.onload = () => draw(img);
+    img.onload = () => {
+      loadedImg = img;
+      draw();
+    };
     img.src = '/mascots/recruiter-avatar.png';
+
+    return () => {
+      cancelled = true;
+    };
   }, [score, headline, burn]);
 
   const download = () => {
     ref.current?.toBlob((blob) => {
       if (!blob) return;
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = 'resume-roast.png';
       a.click();
-      URL.revokeObjectURL(a.href);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
   };
 

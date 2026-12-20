@@ -1,49 +1,56 @@
 # Resume Roast Battle
 
-> Two rabbits. One brutal verdict. Let two AI personas argue about your resume line-by-line and deliver the top 3 actionable fixes.
+> Two rabbits. One brutal verdict.
 
----
+Paste your resume (or upload a PDF/image) and watch **Rex** (the ruthless recruiter) and **Mo** (the grounded hiring manager) debate it line by line, then hand you an honest score and 3 concrete rewrites.
 
-## 3-Step Quick Start
+## Features
 
-### 1. Install Dependencies
+- **Line-by-line roast debate** — Two distinct personas argue over exact quotes from your resume with adjustable roast intensity (`Mild`, `Medium`, `Well-done`).
+- **PDF & image uploads** — Upload a resume file directly for critique alongside visual layout notes.
+- **Job description matching** — Optionally paste a job posting to surface matched and missing keywords.
+- **Actionable verdict** — Rubber-stamp score, top 3 before/after rewrites you can copy individually or all at once, and a live hire-odds meter during the debate.
+- **Edit & re-roast loop** — Tweak your resume and run it back to track score changes.
+- **Shareable roast card** — Download a 1080×1080 PNG summary card.
+- **Privacy-conscious** — Resumes are not stored. Emails, phone numbers, and LinkedIn/GitHub links in pasted text are masked before being sent to the model.
+
+## Getting Started
+
+### 1. Install dependencies
+
 ```bash
 npm install
 ```
 
-### 2. Configure Environment (Optional)
-Copy `.env.example` to `.env` and insert your Gemini API Key from [Google AI Studio](https://aistudio.google.com/):
+### 2. Configure environment variables (optional)
+
+Copy `.env.example` to `.env` and add a Gemini API key from [Google AI Studio](https://aistudio.google.com/):
+
 ```bash
 cp .env.example .env
 ```
-*(If no API key is set, the app runs a built-in demo battle about a sample resume. If a key is set but the live call fails, you get a clear error and your pasted resume is kept, so you can retry.)*
 
-### 3. Run the App
+Without a key configured, the app runs a built-in demo battle on a sample resume.
+
+### 3. Run locally
+
 ```bash
 npm run dev
 ```
-Open [http://localhost:5173](http://localhost:5173) in your browser.
 
----
+Open [http://localhost:5173](http://localhost:5173).
+
+## Environment Variables
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Optional | Google AI Studio API key for live roasts. |
+| `GEMINI_MODEL` | Optional | Gemini model ID override. |
+| `GEMINI_THINKING_LEVEL` | Optional | Set (e.g. `low`) to reduce model thinking latency. |
+| `PORT` | Optional | Local backend port (defaults to `3001`). |
 
 ## Tech Stack
-- **Frontend**: Vite + React + TypeScript + Plain CSS (`styles.css`)
-- **Backend**: Node/Express (`server/index.ts`) with Gemini Flash (`gemini-3.8-flash` by default) structured JSON output
-- **Mascots**: Custom 3D character assets in `/public/mascots/` (Rex & Mo)
 
----
-
-## New in this patch
-- **PDF / image upload**: the file goes straight to the vision model, which transcribes it so quote highlights still work, and also critiques layout.
-- **Job description box**: roast against a real posting and get a keyword gap (matched vs missing).
-- **Hire odds**: every turn carries a running 0-100 `hireOdds`. `src/components/HireMeter.tsx` renders it (see below for wiring).
-- **Re-roast loop**: "Edit my resume and re-roast" keeps your text and shows Roast 1 → Roast 2 score changes.
-- **Roast card**: downloadable 1080x1080 PNG for LinkedIn.
-- **Contact masking**: emails, phone numbers and GitHub/LinkedIn links in pasted text are masked server-side before the model sees them (`server/privacy.ts`).
-
-### Wiring the Hire meter into ArenaScreen
-```tsx
-import { HireMeter } from '../components/HireMeter';
-// inside ArenaScreen, where you track how many turns are visible:
-<HireMeter odds={battleData.turns.map((t: any) => t.hireOdds)} revealed={visibleCount} />
-```
+- **Frontend:** React, TypeScript, Vite
+- **Backend:** Express, TypeScript, Google Generative AI SDK
+- **Deployment:** Vercel (static frontend + serverless API)

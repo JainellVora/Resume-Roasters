@@ -1,7 +1,7 @@
 import React from 'react';
-import { RoastExtras } from '../featureTypes';
+import { Verdict } from '../types';
 
-export const Insights: React.FC<{ verdict?: RoastExtras['verdict'] }> = ({ verdict }) => {
+export const Insights: React.FC<{ verdict?: Verdict }> = ({ verdict }) => {
   const gap = verdict?.atsGap;
   const notes = verdict?.layoutNotes;
   const hasGap = gap && (gap.matched.length > 0 || gap.missing.length > 0);

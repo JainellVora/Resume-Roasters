@@ -23,27 +23,27 @@ export const MascotStage: React.FC<MascotStageProps> = ({ speaker, mood, isActiv
     if (speaker === 'recruiter') {
       switch (mood) {
         case 'point':
-          return '/mascots/recruiter-point.png';
+          return '/mascots/recruiter-point.webp';
         case 'laugh':
-          return '/mascots/recruiter-laugh.png';
+          return '/mascots/recruiter-laugh.webp';
         case 'disappointed':
-          return '/mascots/recruiter-disappointed.png';
+          return '/mascots/recruiter-disappointed.webp';
         case 'smirk':
         case 'idle':
         default:
-          return '/mascots/recruiter-idle.png';
+          return '/mascots/recruiter-idle.webp';
       }
     } else {
       switch (mood) {
         case 'hands-up':
-          return '/mascots/manager-hands-up.png';
+          return '/mascots/manager-hands-up.webp';
         case 'thumbs-up':
-          return '/mascots/manager-thumbs-up.png';
+          return '/mascots/manager-thumbs-up.webp';
         case 'thinking':
-          return '/mascots/manager-thinking.png';
+          return '/mascots/manager-thinking.webp';
         case 'idle':
         default:
-          return '/mascots/manager-idle.png';
+          return '/mascots/manager-idle.webp';
       }
     }
   };

@@ -50,7 +50,7 @@ export const VerdictScreen: React.FC<VerdictScreenProps> = ({
       <div className="verdict-duo-card">
         <div className="duo-character">
           <img
-            src="/mascots/recruiter-laugh.png"
+            src="/mascots/recruiter-laugh.webp"
             alt="Rex final reaction"
             className="duo-img"
           />
@@ -69,7 +69,7 @@ export const VerdictScreen: React.FC<VerdictScreenProps> = ({
 
         <div className="duo-character">
           <img
-            src="/mascots/manager-thumbs-up.png"
+            src="/mascots/manager-thumbs-up.webp"
             alt="Mo final reaction"
             className="duo-img"
           />

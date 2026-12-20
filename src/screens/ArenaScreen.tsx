@@ -19,6 +19,17 @@ const LOADING_LINES = [
   'Both rabbits are scanning for buzzwords...'
 ];
 
+const MASCOT_PRELOAD_PATHS = [
+  '/mascots/recruiter-idle.webp',
+  '/mascots/recruiter-point.webp',
+  '/mascots/recruiter-laugh.webp',
+  '/mascots/recruiter-disappointed.webp',
+  '/mascots/manager-idle.webp',
+  '/mascots/manager-hands-up.webp',
+  '/mascots/manager-thumbs-up.webp',
+  '/mascots/manager-thinking.webp'
+];
+
 export const ArenaScreen: React.FC<ArenaScreenProps> = ({
   battleData,
   resumeText,
@@ -29,6 +40,20 @@ export const ArenaScreen: React.FC<ArenaScreenProps> = ({
   const [speed, setSpeed] = useState<1 | 2>(1);
   const [isPaused, setIsPaused] = useState(false);
   const [loadingLineIndex, setLoadingLineIndex] = useState(0);
+
+  // Preload mascot poses during loading so mood swaps never flicker.
+  useEffect(() => {
+    MASCOT_PRELOAD_PATHS.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+  }, []);
+
+  // Reset playback state when a new battle loads.
+  useEffect(() => {
+    setCurrentTurnIndex(0);
+    setIsPaused(false);
+  }, [battleData]);
 
   // Cycle loading lines without spinner
   useEffect(() => {
@@ -43,27 +68,41 @@ export const ArenaScreen: React.FC<ArenaScreenProps> = ({
   const totalTurns = turns.length;
   const currentTurn: DebateTurn | undefined = turns[currentTurnIndex];
 
-  // Handle keyboard: Space to pause/unpause
+  const handlePrevTurn = useCallback(() => {
+    setCurrentTurnIndex((prev) => Math.max(0, prev - 1));
+  }, []);
+
+  const handleNextTurn = useCallback(() => {
+    if (currentTurnIndex < totalTurns - 1) {
+      setCurrentTurnIndex((prev) => prev + 1);
+    } else {
+      onFinishDebate();
+    }
+  }, [currentTurnIndex, totalTurns, onFinishDebate]);
+
+  // Handle keyboard: Space to pause/unpause, Left/Right arrows to step turns
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !isLoading) {
+      if (isLoading) return;
+      if (e.code === 'Space') {
         e.preventDefault();
         setIsPaused((prev) => !prev);
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        handlePrevTurn();
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        handleNextTurn();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLoading]);
+  }, [isLoading, handlePrevTurn, handleNextTurn]);
 
   // Handle completion of a turn's typing
   const handleTurnComplete = useCallback(() => {
-    if (currentTurnIndex < totalTurns - 1) {
-      setCurrentTurnIndex((prev) => prev + 1);
-    } else {
-      // Reached the end of the battle
-      onFinishDebate();
-    }
-  }, [currentTurnIndex, totalTurns, onFinishDebate]);
+    handleNextTurn();
+  }, [handleNextTurn]);
 
   // Skip button handler
   const handleSkip = () => {
@@ -96,13 +135,33 @@ export const ArenaScreen: React.FC<ArenaScreenProps> = ({
             totalRounds={totalTurns || 8}
           />
           <HireMeter
-            odds={battleData?.turns?.map((t: any) => t.hireOdds) || []}
+            odds={turns.map((t) => t.hireOdds)}
             revealed={isLoading ? 0 : currentTurnIndex + 1}
           />
         </div>
 
         <div className="arena-controls">
           <span className="space-hint">Space to {isPaused ? 'play' : 'pause'}</span>
+
+          <button
+            type="button"
+            className="control-btn"
+            onClick={handlePrevTurn}
+            disabled={isLoading || currentTurnIndex === 0}
+            title="Previous turn (Left arrow)"
+          >
+            ← Prev
+          </button>
+
+          <button
+            type="button"
+            className="control-btn"
+            onClick={handleNextTurn}
+            disabled={isLoading || totalTurns === 0}
+            title="Next turn (Right arrow)"
+          >
+            Next →
+          </button>
 
           <button
             type="button"
@@ -117,6 +176,7 @@ export const ArenaScreen: React.FC<ArenaScreenProps> = ({
             type="button"
             className="control-btn"
             onClick={() => setIsPaused((prev) => !prev)}
+            disabled={isLoading}
           >
             {isPaused ? 'Resume' : 'Pause'}
           </button>
@@ -125,6 +185,7 @@ export const ArenaScreen: React.FC<ArenaScreenProps> = ({
             type="button"
             className="control-btn"
             onClick={handleSkip}
+            disabled={isLoading}
             title="Skip directly to Verdict"
           >
             Skip →

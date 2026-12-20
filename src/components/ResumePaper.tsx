@@ -7,6 +7,27 @@ interface ResumePaperProps {
   speaker: Speaker;
 }
 
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function findQuoteRange(resume: string, quote: string): { start: number; end: number } | null {
+  const q = quote.trim();
+  if (!q) return null;
+
+  const exactIndex = resume.toLowerCase().indexOf(q.toLowerCase());
+  if (exactIndex !== -1) {
+    return { start: exactIndex, end: exactIndex + q.length };
+  }
+
+  // Fallback: match across differing whitespace or line breaks.
+  if (q.length > 500) return null;
+  const words = q.split(/\s+/).filter(Boolean).map(escapeRegExp);
+  if (words.length === 0) return null;
+  const match = new RegExp(words.join('\\s+'), 'i').exec(resume);
+  return match ? { start: match.index, end: match.index + match[0].length } : null;
+}
+
 export const ResumePaper: React.FC<ResumePaperProps> = ({
   resumeText,
   activeQuote,
@@ -30,26 +51,21 @@ export const ResumePaper: React.FC<ResumePaperProps> = ({
       return <span>{resumeText}</span>;
     }
 
-    const q = activeQuote.trim();
-    const lowerResume = resumeText.toLowerCase();
-    const lowerQuote = q.toLowerCase();
-    const index = lowerResume.indexOf(lowerQuote);
-
-    if (index === -1) {
-      // If exact substring isn't found, try normalized whitespace
+    const range = findQuoteRange(resumeText, activeQuote);
+    if (!range) {
       return <span>{resumeText}</span>;
     }
 
-    const before = resumeText.slice(0, index);
-    const matched = resumeText.slice(index, index + q.length);
-    const after = resumeText.slice(index + q.length);
+    const before = resumeText.slice(0, range.start);
+    const matched = resumeText.slice(range.start, range.end);
+    const after = resumeText.slice(range.end);
 
     return (
       <>
         <span>{before}</span>
         <mark
           ref={highlightRef}
-          key={q}
+          key={`${range.start}-${range.end}`}
           className={`marker-highlight ${speaker}`}
         >
           {matched}

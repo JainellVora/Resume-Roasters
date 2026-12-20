@@ -5,7 +5,7 @@ import { ArenaScreen } from './screens/ArenaScreen';
 import { VerdictScreen } from './screens/VerdictScreen';
 import { SAMPLE_RESUME } from './demo/sampleResume';
 import './features.css';
-import { StartExtras, RoastExtras } from './featureTypes';
+import { StartExtras } from './featureTypes';
 import { ScoreDelta } from './components/ScoreDelta';
 import { Insights } from './components/Insights';
 import { ShareCard } from './components/ShareCard';
@@ -17,7 +17,10 @@ const SAMPLE_HINT = ' You can also tap "use a sample" to watch a demo battle.';
 
 export const App: React.FC = () => {
   const [screen, setScreen] = useState<ScreenState>('intake');
+  // User's original pasted resume text (never overwritten by demo/transcription).
   const [resumeText, setResumeText] = useState<string>('');
+  // Text displayed in the arena paper (matches quote highlights for demo/uploaded files).
+  const [displayResumeText, setDisplayResumeText] = useState<string>('');
   const [targetRole, setTargetRole] = useState<string>('');
   const [intensity, setIntensity] = useState<Intensity>('medium');
   const [battleData, setBattleData] = useState<RoastResponse | null>(null);
@@ -45,6 +48,7 @@ export const App: React.FC = () => {
     }, CLIENT_TIMEOUT_MS);
 
     setResumeText(rawResume);
+    setDisplayResumeText(rawResume);
     setTargetRole(role);
     setIntensity(chosenIntensity);
     setBattleData(null);
@@ -67,20 +71,22 @@ export const App: React.FC = () => {
       });
 
       if (!response.ok) {
+        if (response.status === 413) {
+          throw new Error('That upload is too large. Keep files under 3 MB or paste the text instead.');
+        }
         const errJson = await response.json().catch(() => ({}));
         throw new Error(errJson.error || `Server responded with status ${response.status}`);
       }
 
       const data: RoastResponse = await response.json();
 
-      // Demo battles are written about the sample resume, so show that resume
-      // (otherwise the quote highlights would never line up with the user's text).
-      const extracted = (data as unknown as RoastExtras).extractedText;
+      // Demo battles are written about the sample resume, so show that resume in the arena
+      // without overwriting the user's own pasted text.
       if (data.isDemo) {
-        setResumeText(SAMPLE_RESUME);
+        setDisplayResumeText(SAMPLE_RESUME);
       } else {
         // For uploaded files, the transcription is what the quote highlights line up with.
-        if (extracted) setResumeText(extracted);
+        if (data.extractedText) setDisplayResumeText(data.extractedText);
         setScores((prev) => [...prev, data.verdict.score]);
       }
       setBattleData(data);
@@ -94,7 +100,7 @@ export const App: React.FC = () => {
       if (timedOut) {
         message = 'The roast took too long to come back.';
       } else if (err instanceof TypeError) {
-        message = 'Could not reach the server. Is it running (npm run dev)?';
+        message = 'Could not reach the server. Please check your connection and try again.';
       } else {
         message = err?.message || 'Something went wrong staging the battle.';
       }
@@ -115,6 +121,11 @@ export const App: React.FC = () => {
   // Back to the form with the text kept, so edits can be re-roasted and compared.
   const handleEditAndReroast = () => {
     const jd = extrasRef.current?.jobDescription;
+    // If the last run used an uploaded file and the user didn't have pasted text,
+    // populate the textarea with the extracted text so they can edit it immediately.
+    if (!resumeText.trim() && battleData?.extractedText) {
+      setResumeText(battleData.extractedText);
+    }
     extrasRef.current = jd ? { jobDescription: jd } : undefined;
     setErrorMessage(null);
     setScreen('intake');
@@ -124,6 +135,7 @@ export const App: React.FC = () => {
     abortRef.current?.abort();
     setBattleData(null);
     setResumeText('');
+    setDisplayResumeText('');
     setTargetRole('');
     setScores([]);
     extrasRef.current = undefined;
@@ -177,7 +189,7 @@ export const App: React.FC = () => {
         {screen === 'arena' && (
           <ArenaScreen
             battleData={battleData}
-            resumeText={resumeText}
+            resumeText={displayResumeText}
             isLoading={isLoading}
             onFinishDebate={() => setScreen('verdict')}
           />
@@ -192,12 +204,12 @@ export const App: React.FC = () => {
             />
             <div className="feature-stack">
               <ScoreDelta scores={scores} />
-              <Insights verdict={(battleData as unknown as RoastExtras).verdict} />
+              <Insights verdict={battleData.verdict} />
               <ShareCard
                 score={battleData.verdict.score}
                 headline={battleData.verdict.headline}
                 burn={
-                  (battleData as unknown as RoastExtras).verdict?.bestBurn ||
+                  battleData.verdict.bestBurn ||
                   battleData.turns.find((t) => t.speaker === 'recruiter')?.text ||
                   ''
                 }

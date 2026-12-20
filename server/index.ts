@@ -9,7 +9,9 @@ import { generateRoastDebate, RoastError, DEFAULT_MODEL } from './gemini';
 import { maskContactInfo } from './privacy';
 
 const ALLOWED_FILE_TYPES = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']);
-const MAX_BASE64_CHARS = 7_000_000; // roughly a 5 MB file
+// Vercel Functions cap request bodies at 4.5 MB. A ~3 MB raw file expands to ~4 MB in base64,
+// leaving room for the JSON wrapper and optional job description.
+const MAX_BASE64_CHARS = 4_200_000;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,9 +20,12 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+// Required behind Vercel / reverse proxies so express-rate-limit reads the client IP accurately.
+app.set('trust proxy', 1);
+
 // CORS setup
 app.use(cors());
-app.use(express.json({ limit: '8mb' }));
+app.use(express.json({ limit: '4.5mb' }));
 
 // Light rate limiter: 10 requests per minute per IP
 const roastLimiter = rateLimit({
@@ -53,7 +58,7 @@ app.post(['/api/roast', '/roast'], roastLimiter, async (req, res) => {
       return res.status(400).json({ error: 'Upload a PDF, PNG, JPG or WebP file.' });
     }
     if (file.data.length > MAX_BASE64_CHARS) {
-      return res.status(400).json({ error: 'That file is too large. Keep it under about 5 MB.' });
+      return res.status(413).json({ error: 'That file is too large for upload. Keep it under 3 MB.' });
     }
     upload = { mimeType: file.mimeType, data: file.data };
   }
@@ -93,6 +98,17 @@ app.post(['/api/roast', '/roast'], roastLimiter, async (req, res) => {
       error: 'An unexpected glitch happened while staging the battle. Please try again.'
     });
   }
+});
+
+// Return JSON errors for malformed JSON or oversized bodies instead of HTML error pages.
+app.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (err?.type === 'entity.too.large' || err?.status === 413) {
+    return res.status(413).json({ error: 'That upload is too large. Keep files under 3 MB.' });
+  }
+  if (err?.type === 'entity.parse.failed' || (err instanceof SyntaxError && 'body' in err)) {
+    return res.status(400).json({ error: 'Invalid request body. Please refresh and try again.' });
+  }
+  return next(err);
 });
 
 const isDirectRun = Boolean(process.argv[1] && path.resolve(process.argv[1]) === __filename);

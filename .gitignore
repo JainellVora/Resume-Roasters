@@ -43,10 +43,10 @@ build/
 # Operating System Files
 .DS_Store
 Thumbs.db
+Icon?
 
 # Vercel
 .vercel
-
 
 # Backup folders
 public/mascots_backup/

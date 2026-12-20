@@ -39,8 +39,8 @@ export const IntakeScreen: React.FC<IntakeScreenProps> = ({
       setLocalError('Upload a PDF, PNG, JPG or WebP file.');
       return;
     }
-    if (f.size > 5 * 1024 * 1024) {
-      setLocalError('That file is over 5 MB. Try a smaller export.');
+    if (f.size > 3 * 1024 * 1024) {
+      setLocalError('That file is over 3 MB. Try a smaller export or paste the text instead.');
       return;
     }
     const reader = new FileReader();
@@ -109,7 +109,7 @@ export const IntakeScreen: React.FC<IntakeScreenProps> = ({
           <div className="peek-card">
             <div className="peek-color-block red" />
             <img
-              src="/mascots/recruiter-idle.png"
+              src="/mascots/recruiter-idle.webp"
               alt="Rex - The Recruiter"
               className="peek-img"
             />
@@ -121,7 +121,7 @@ export const IntakeScreen: React.FC<IntakeScreenProps> = ({
           <div className="peek-card">
             <div className="peek-color-block mustard" />
             <img
-              src="/mascots/manager-idle.png"
+              src="/mascots/manager-idle.webp"
               alt="Mo - The Hiring Manager"
               className="peek-img"
             />
@@ -217,6 +217,8 @@ export const IntakeScreen: React.FC<IntakeScreenProps> = ({
             <div className="intensity-selector" role="radiogroup" aria-label="Roast Intensity">
               <button
                 type="button"
+                role="radio"
+                aria-checked={intensity === 'mild'}
                 className={`intensity-pill ${intensity === 'mild' ? 'active mild' : ''}`}
                 onClick={() => setIntensity('mild')}
                 disabled={isLoading}
@@ -225,6 +227,8 @@ export const IntakeScreen: React.FC<IntakeScreenProps> = ({
               </button>
               <button
                 type="button"
+                role="radio"
+                aria-checked={intensity === 'medium'}
                 className={`intensity-pill ${intensity === 'medium' ? 'active medium' : ''}`}
                 onClick={() => setIntensity('medium')}
                 disabled={isLoading}
@@ -233,6 +237,8 @@ export const IntakeScreen: React.FC<IntakeScreenProps> = ({
               </button>
               <button
                 type="button"
+                role="radio"
+                aria-checked={intensity === 'well-done'}
                 className={`intensity-pill ${intensity === 'well-done' ? 'active well-done' : ''}`}
                 onClick={() => setIntensity('well-done')}
                 disabled={isLoading}
